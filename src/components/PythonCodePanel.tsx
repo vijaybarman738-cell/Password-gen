@@ -1,47 +1,73 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, Download, Play, Terminal } from 'lucide-react';
+import { EXPO_SETUP_COMMANDS } from '../lib/expoTemplate';
 import {
   type PasswordConfig,
   type PythonModule,
   type ScriptStyle,
 } from '../lib/passwordGenerator';
-import { TOKEN_CLASSES, tokenizePythonLine } from '../lib/pythonHighlight';
+import {
+  TOKEN_CLASSES,
+  tokenizePythonLine,
+  tokenizeTsxLine,
+} from '../lib/pythonHighlight';
+
+export type CodeTab = 'python' | 'expo';
 
 interface PythonCodePanelProps {
-  code: string;
+  activeTab: CodeTab;
+  pythonCode: string;
+  expoCode: string;
   config: PasswordConfig;
   passwords: string[];
+  onChangeTab: (tab: CodeTab) => void;
   onChangeModule: (mod: PythonModule) => void;
   onChangeStyle: (style: ScriptStyle) => void;
   onRunPreview: () => void;
-  onDownload: () => void;
+  onDownloadPython: () => void;
+  onDownloadExpo: () => void;
 }
 
 export function PythonCodePanel({
-  code,
+  activeTab,
+  pythonCode,
+  expoCode,
   config,
   passwords,
+  onChangeTab,
   onChangeModule,
   onChangeStyle,
   onRunPreview,
-  onDownload,
+  onDownloadPython,
+  onDownloadExpo,
 }: PythonCodePanelProps) {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedCmd, setCopiedCmd] = useState(false);
 
-  const fileName = config.mode === 'passphrase' ? 'passphrase_gen.py' : 'password_gen.py';
-  const runCommand =
-    config.scriptStyle === 'cli'
+  const isExpo = activeTab === 'expo';
+  const activeCode = isExpo ? expoCode : pythonCode;
+  const fileName = isExpo
+    ? 'App.tsx'
+    : config.mode === 'passphrase'
+      ? 'passphrase_gen.py'
+      : 'password_gen.py';
+
+  const runCommand = isExpo
+    ? EXPO_SETUP_COMMANDS
+    : config.scriptStyle === 'cli'
       ? config.mode === 'passphrase'
         ? `python3 ${fileName} -w ${config.wordCount} -c ${config.count}`
         : `python3 ${fileName} -l ${config.length} -c ${config.count}`
       : `python3 ${fileName}`;
 
-  const lines = useMemo(() => code.replace(/\n$/, '').split('\n'), [code]);
+  const lines = useMemo(
+    () => activeCode.replace(/\n$/, '').split('\n'),
+    [activeCode],
+  );
 
   const handleCopyCode = async () => {
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(activeCode);
       setCopiedCode(true);
       window.setTimeout(() => setCopiedCode(false), 1800);
     } catch {
@@ -67,20 +93,41 @@ export function PythonCodePanel({
 
   return (
     <section
-      id="python-code"
-      aria-label="Python source code"
+      id="code-panel"
+      aria-label="Exportable source code"
       className="flex h-full flex-col overflow-hidden rounded-xl border border-[#1E2530] bg-[#11151C] text-[#E2E8F0]"
     >
       {/* Top toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2530] bg-[#0D1117] px-5 py-3.5">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="font-mono text-sm font-medium text-[#F8FAFC] truncate">
-            {fileName}
-          </span>
-          <span aria-hidden="true" className="text-[#475569]">
+          <div className="flex items-center gap-1 rounded-lg bg-[#161B24] p-0.5">
+            <button
+              type="button"
+              onClick={() => onChangeTab('expo')}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                isExpo
+                  ? 'bg-[#2563EB] text-white'
+                  : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+              }`}
+            >
+              Expo App.tsx
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeTab('python')}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                !isExpo
+                  ? 'bg-[#2563EB] text-white'
+                  : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+              }`}
+            >
+              Python .py
+            </button>
+          </div>
+          <span aria-hidden="true" className="hidden text-[#475569] sm:inline">
             ·
           </span>
-          <span className="text-xs text-[#94A3B8] tabular-nums whitespace-nowrap shrink-0">
+          <span className="hidden text-xs text-[#94A3B8] tabular-nums whitespace-nowrap shrink-0 sm:inline">
             {lines.length} lines
           </span>
         </div>
@@ -105,81 +152,99 @@ export function PythonCodePanel({
           </button>
           <button
             type="button"
-            onClick={onDownload}
+            onClick={isExpo ? onDownloadExpo : onDownloadPython}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Save .py
+            {isExpo ? 'Save App.tsx' : 'Save .py'}
           </button>
         </div>
       </div>
 
-      {/* Script style & module controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2530] bg-[#11151C] px-5 py-3">
-        <div className="flex items-center gap-1 rounded-lg bg-[#0D1117] p-1">
-          {styleOptions.map((opt) => {
-            const active = config.scriptStyle === opt.id;
-            return (
+      {/* Sub-toolbar: Python style/module OR Expo note */}
+      {isExpo ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E2530] bg-[#11151C] px-5 py-2.5 text-xs text-[#94A3B8]">
+          <span>
+            Ready for Expo Go (iOS &amp; Android) · Uses{' '}
+            <code className="font-mono text-[#CBD5E1]">expo-crypto</code> &amp;{' '}
+            <code className="font-mono text-[#CBD5E1]">expo-clipboard</code>
+          </span>
+          <span className="font-mono text-[#CBD5E1] whitespace-nowrap">
+            {fileName}
+          </span>
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2530] bg-[#11151C] px-5 py-3">
+            <div className="flex items-center gap-1 rounded-lg bg-[#0D1117] p-1">
+              {styleOptions.map((opt) => {
+                const active = config.scriptStyle === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onChangeStyle(opt.id)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      active
+                        ? 'bg-[#2563EB] text-white'
+                        : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-1 rounded-lg bg-[#0D1117] p-1">
               <button
-                key={opt.id}
                 type="button"
-                onClick={() => onChangeStyle(opt.id)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#2563EB] text-white'
+                onClick={() => onChangeModule('secrets')}
+                className={`rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  config.pythonModule === 'secrets'
+                    ? 'bg-[#1E293B] text-[#7DD3FC]'
                     : 'text-[#94A3B8] hover:text-[#F8FAFC]'
                 }`}
               >
-                {opt.label}
+                secrets
               </button>
-            );
-          })}
-        </div>
+              <button
+                type="button"
+                onClick={() => onChangeModule('random')}
+                className={`rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  config.pythonModule === 'random'
+                    ? 'bg-[#1E293B] text-[#FDE68A]'
+                    : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                }`}
+              >
+                random
+              </button>
+            </div>
+          </div>
 
-        <div className="flex items-center gap-1 rounded-lg bg-[#0D1117] p-1">
-          <button
-            type="button"
-            onClick={() => onChangeModule('secrets')}
-            className={`rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              config.pythonModule === 'secrets'
-                ? 'bg-[#1E293B] text-[#7DD3FC]'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-            }`}
-          >
-            secrets
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeModule('random')}
-            className={`rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              config.pythonModule === 'random'
-                ? 'bg-[#1E293B] text-[#FDE68A]'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-            }`}
-          >
-            random
-          </button>
-        </div>
-      </div>
-
-      {config.pythonModule === 'random' && (
-        <div className="border-b border-[#2D2A1E] bg-[#1C1A12] px-5 py-2.5 text-xs text-[#FDE68A]">
-          Note: Python&apos;s <code className="font-mono">random</code> module is great for learning,
-          while <code className="font-mono">secrets</code> is recommended for real passwords.
-        </div>
+          {config.pythonModule === 'random' && (
+            <div className="border-b border-[#2D2A1E] bg-[#1C1A12] px-5 py-2.5 text-xs text-[#FDE68A]">
+              Note: Python&apos;s <code className="font-mono">random</code> module is great for
+              learning, while <code className="font-mono">secrets</code> is recommended for real
+              passwords.
+            </div>
+          )}
+        </>
       )}
 
       {/* Code viewport */}
-      <div className="flex-1 overflow-x-auto px-5 py-4 font-mono text-[13px] leading-6">
+      <div className="max-h-[440px] flex-1 overflow-auto px-5 py-4 font-mono text-[13px] leading-6">
         <pre className="m-0">
           <code>
             {lines.map((line, index) => {
-              const tokens = tokenizePythonLine(line);
+              const tokens = isExpo
+                ? tokenizeTsxLine(line)
+                : tokenizePythonLine(line);
               return (
                 <div key={index} className="flex min-w-max">
                   <span
                     aria-hidden="true"
-                    className="mr-5 w-6 select-none text-right text-[#475569] tabular-nums"
+                    className="mr-5 w-7 select-none text-right text-[#475569] tabular-nums"
                   >
                     {index + 1}
                   </span>
@@ -199,12 +264,14 @@ export function PythonCodePanel({
         </pre>
       </div>
 
-      {/* Terminal output preview */}
+      {/* Terminal / Setup instructions preview */}
       <div className="border-t border-[#1E2530] bg-[#0D1117] px-5 py-4">
         <div className="mb-2.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-[#94A3B8] min-w-0">
             <Terminal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate font-mono text-[#CBD5E1]">$ {runCommand}</span>
+            <span className="truncate font-mono text-[#CBD5E1]">
+              {isExpo ? 'Run in Expo Go' : `$ ${runCommand}`}
+            </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -212,25 +279,34 @@ export function PythonCodePanel({
               onClick={handleCopyCmd}
               className="rounded px-2 py-1 text-xs font-medium text-[#94A3B8] transition-colors hover:bg-[#1E2530] hover:text-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {copiedCmd ? 'Copied' : 'Copy Cmd'}
+              {copiedCmd ? 'Copied' : isExpo ? 'Copy Setup' : 'Copy Cmd'}
             </button>
-            <button
-              type="button"
-              onClick={onRunPreview}
-              className="inline-flex items-center gap-1 rounded bg-[#1E2530] px-2.5 py-1 text-xs font-medium text-[#F8FAFC] transition-colors hover:bg-[#2B3442] whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Play className="h-3 w-3" aria-hidden="true" />
-              Run
-            </button>
+            {!isExpo && (
+              <button
+                type="button"
+                onClick={onRunPreview}
+                className="inline-flex items-center gap-1 rounded bg-[#1E2530] px-2.5 py-1 text-xs font-medium text-[#F8FAFC] transition-colors hover:bg-[#2B3442] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Play className="h-3 w-3" aria-hidden="true" />
+                Run
+              </button>
+            )}
           </div>
         </div>
-        <div className="font-mono text-[13px] leading-6 text-[#86EFAC]">
-          {passwords.map((pw, idx) => (
-            <div key={`${pw}-${idx}`} className="truncate">
-              {pw}
-            </div>
-          ))}
-        </div>
+
+        {isExpo ? (
+          <pre className="m-0 overflow-x-auto font-mono text-[12px] leading-5 text-[#86EFAC]">
+            {EXPO_SETUP_COMMANDS}
+          </pre>
+        ) : (
+          <div className="font-mono text-[13px] leading-6 text-[#86EFAC]">
+            {passwords.map((pw, idx) => (
+              <div key={`${pw}-${idx}`} className="truncate">
+                {pw}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
