@@ -1,0 +1,6 @@
+{
+  "name": "PyPass",
+  "description": "Simple password generator with live, runnable Python code built on the standard library.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
