@@ -1,9 +1,8 @@
 import { CHAR_SETS, PASSPHRASE_WORDS, type PasswordConfig } from './passwordGenerator';
 
-export const EXPO_SETUP_COMMANDS = `npx create-expo-app@latest pypass-mobile --template blank-typescript
-cd pypass-mobile
-npx expo install expo-crypto expo-clipboard @react-native-community/slider
-# Replace App.tsx with the downloaded code, then run:
+export const EXPO_SETUP_COMMANDS = `cd expo-app
+npm install
+npx expo install --fix
 npx expo start`;
 
 export function generateExpoAppCode(config: PasswordConfig): string {

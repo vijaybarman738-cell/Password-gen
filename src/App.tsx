@@ -253,34 +253,38 @@ export default function App() {
           <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
             <div>
               <h3 className="text-sm font-semibold text-[#111827]">
-                01. Create a blank Expo app
+                01. Open the expo-app folder
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#525E70]">
-                Scaffold a fresh TypeScript Expo project in your terminal and move into the folder.
+                A complete Expo project with <code className="font-mono text-xs text-[#1F2937]">package.json</code>,{' '}
+                <code className="font-mono text-xs text-[#1F2937]">app.json</code>, and{' '}
+                <code className="font-mono text-xs text-[#1F2937]">App.tsx</code> lives inside{' '}
+                <code className="font-mono text-xs text-[#1F2937]">expo-app/</code>.
               </p>
               <p className="mt-3 rounded-lg bg-[#EFF1F5] px-3 py-2 font-mono text-xs text-[#1F2937]">
-                npx create-expo-app@latest pypass-mobile --template blank-typescript
+                cd expo-app
               </p>
             </div>
 
             <div>
               <h3 className="text-sm font-semibold text-[#111827]">
-                02. Install Expo packages
+                02. Install dependencies
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#525E70]">
-                Install native-safe modules for secure random bytes, clipboard copy, and sliders — all included in Expo Go.
+                Installs Expo, React Native, <code className="font-mono text-xs text-[#1F2937]">expo-crypto</code>,{' '}
+                <code className="font-mono text-xs text-[#1F2937]">expo-clipboard</code>, and the native slider package.
               </p>
               <p className="mt-3 rounded-lg bg-[#EFF1F5] px-3 py-2 font-mono text-xs text-[#1F2937]">
-                npx expo install expo-crypto expo-clipboard @react-native-community/slider
+                npm install &amp;&amp; npx expo install --fix
               </p>
             </div>
 
             <div>
               <h3 className="text-sm font-semibold text-[#111827]">
-                03. Paste App.tsx and start
+                03. Launch Expo Go
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#525E70]">
-                Replace the starter <code className="font-mono text-xs text-[#1F2937]">App.tsx</code> with the downloaded file, then scan the QR code in Expo Go.
+                Start the dev server and scan the QR code using the Expo Go app on iOS or Android.
               </p>
               <p className="mt-3 rounded-lg bg-[#EFF1F5] px-3 py-2 font-mono text-xs text-[#1F2937]">
                 npx expo start
